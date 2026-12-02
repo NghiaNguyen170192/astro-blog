@@ -5,7 +5,7 @@
   --line: #d1d9e0;
   --soft: #f6f8fa;
   --accent: #0b63ce;
-  --width: 44rem;
+  --width: 72rem;
   color-scheme: light dark;
 }
 
@@ -439,5 +439,15 @@ pre:has(> code.language-mermaid) {
 @media (max-width: 30rem) {
   .about-intro {
     flex-direction: column;
+  }
+}
+
+/* Wide screens: a bit larger text and more side padding to go with the wider column. */
+@media (min-width: 75rem) {
+  body {
+    font-size: 1.125rem;
+  }
+  .wrap {
+    padding: 0 2rem;
   }
 }
