@@ -1,0 +1,18 @@
+---
+import { tagByName } from "~/tags";
+
+interface Props {
+  tags: string[];
+}
+const { tags } = Astro.props;
+---
+
+<ul class="tags">
+  {
+    tags.map((name) => (
+      <li>
+        <a href={`/tag/${tagByName.get(name)!.slug}/`}>{name}</a>
+      </li>
+    ))
+  }
+</ul>

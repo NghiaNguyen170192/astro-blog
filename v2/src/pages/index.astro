@@ -1,7 +1,27 @@
 ---
-import Layout from "../layouts/Layout.astro";
+import Layout from "~/layouts/Layout.astro";
+import PostList from "~/components/PostList.astro";
+import { SITE, getPosts, postUrl, formatDate } from "~/site";
+
+const posts = await getPosts();
+const featured = posts.find((p) => p.data.featured);
+const rest = posts.filter((p) => p !== featured);
 ---
 
 <Layout>
-  <h1>Hello world</h1>
+  <h1 class="sr-only">{SITE.title}</h1>
+  <p class="intro">{SITE.description}</p>
+  {
+    featured && (
+      <article class="featured">
+        <div class="label">Featured</div>
+        <h2>
+          <a href={postUrl(featured)}>{featured.data.title}</a>
+        </h2>
+        <div class="meta">{formatDate(featured.data.date)}</div>
+        <p>{featured.data.excerpt}</p>
+      </article>
+    )
+  }
+  <PostList posts={rest} byYear />
 </Layout>

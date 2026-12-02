@@ -1,0 +1,32 @@
+---
+import Layout from "~/layouts/Layout.astro";
+import { categories, topics, type Tag } from "~/tags";
+import { getPosts } from "~/site";
+
+const posts = await getPosts();
+const withCounts = (list: Tag[]) =>
+  list.map((t) => ({ ...t, n: posts.filter((p) => p.data.tags.includes(t.name)).length })).filter((t) => t.n > 0);
+const groups = [
+  { heading: "Categories", tags: withCounts(categories) },
+  { heading: "Topics", tags: withCounts(topics) },
+];
+---
+
+<Layout title="Tags" description="Posts grouped by category and topic.">
+  <h1>Tags</h1>
+  {
+    groups.map(({ heading, tags }) => (
+      <section>
+        <h2>{heading}</h2>
+        <ul class="tag-group">
+          {tags.map((t) => (
+            <li>
+              <a href={`/tag/${t.slug}/`}>{t.name}</a> <span class="meta">({t.n})</span>
+              <p>{t.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</Layout>

@@ -1,30 +1,24 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig } from "astro/config";
+import sitemap from "@astrojs/sitemap";
 
-// import tailwind from "@astrojs/tailwind";
-// import mdx from "@astrojs/mdx";
-// import compress from "astro-compress";
-
-// https://astro.build/config
 export default defineConfig({
+  site: "https://nqtn.dev",
   output: "static",
-  compressHTML: true,
-  integrations: [
-    // tailwind({
-    //   applyBaseStyles: false,
-    // }),
-    // mdx(),
-    // compress({
-    //   CSS: true,
-    //   HTML: {
-    //     "html-minifier-terser": {
-    //       removeAttributeQuotes: false,
-    //     },
-    //   },
-    //   Image: false,
-    //   JavaScript: true,
-    //   SVG: false,
-    //   Logger: 1,
-    // }),
-  ]
+  trailingSlash: "always",
+  build: { format: "directory" },
+  integrations: [sitemap()],
+  markdown: {
+    syntaxHighlight: {
+      type: "shiki",
+      // Mermaid blocks stay as plain code; a small script on the post page turns them into diagrams.
+      excludeLangs: ["mermaid"],
+    },
+    shikiConfig: {
+      themes: { light: "github-light", dark: "github-dark" },
+      defaultColor: false,
+      wrap: false,
+      langAlias: { powerfx: "text" },
+    },
+  },
 });

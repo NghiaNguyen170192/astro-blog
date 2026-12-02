@@ -1,0 +1,21 @@
+---
+import Layout from "~/layouts/Layout.astro";
+---
+
+<Layout title="Search" description="Search all posts." noindex>
+  <h1>Search</h1>
+  <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+  <div id="search"></div>
+  <noscript>Search needs JavaScript. You can browse posts by <a href="/tag/">tag</a> instead.</noscript>
+  <script is:inline src="/pagefind/pagefind-ui.js"></script>
+  <script is:inline>
+    // The index is built by `pagefind --site dist` after `astro build`, so search works
+    // after `npm run build` (try it with `npm run preview`), not in `npm run dev`.
+    if (window.PagefindUI) {
+      new PagefindUI({ element: "#search", showSubResults: true, showImages: false, autofocus: true });
+    } else {
+      document.getElementById("search").textContent =
+        "The search index is built with the production site. Run npm run build, then npm run preview.";
+    }
+  </script>
+</Layout>

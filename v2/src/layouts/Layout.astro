@@ -1,14 +1,61 @@
 ---
 import Analytics from "~/components/Analytics.astro";
+import { SITE } from "~/site";
+import "~/styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  type?: "website" | "article";
+  published?: Date;
+  noindex?: boolean;
+}
+
+const { title, description = SITE.description, type = "website", published, noindex = false } = Astro.props;
+const fullTitle = title ? `${title} | ${SITE.title}` : SITE.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title ?? SITE.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
     <Analytics />
   </head>
   <body>
-    <slot />
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="site-title" href="/">{SITE.title}</a>
+        <nav aria-label="Main">
+          <a href="/">Posts</a>
+          <a href="/tag/">Tags</a>
+          <a href="/search/">Search</a>
+          <a href="/rss.xml">RSS</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap" data-pagefind-body={type === "article" ? "" : undefined}>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">© {new Date().getFullYear()} {SITE.title} · Built with Astro</div>
+    </footer>
   </body>
 </html>

@@ -1,0 +1,29 @@
+---
+import Layout from "~/layouts/Layout.astro";
+import PostList from "~/components/PostList.astro";
+import { allTags, type Tag } from "~/tags";
+import { getPosts, type Post } from "~/site";
+
+// One page per tag that has posts; unused tags get no page.
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return allTags
+    .map((tag) => ({ tag, posts: posts.filter((p) => p.data.tags.includes(tag.name)) }))
+    .filter(({ posts }) => posts.length > 0)
+    .map(({ tag, posts }) => ({ params: { slug: tag.slug }, props: { tag, posts } }));
+}
+
+interface Props {
+  tag: Tag;
+  posts: Post[];
+}
+const { tag, posts } = Astro.props;
+---
+
+<Layout title={tag.name} description={tag.description}>
+  <h1>{tag.name}</h1>
+  <p class="intro">
+    {tag.description} <span class="meta">{posts.length} post{posts.length === 1 ? "" : "s"}.</span>
+  </p>
+  <PostList posts={posts} />
+</Layout>

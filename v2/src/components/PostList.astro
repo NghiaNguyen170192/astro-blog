@@ -1,0 +1,41 @@
+---
+import TagList from "./TagList.astro";
+import { formatDate, postUrl, type Post } from "~/site";
+
+interface Props {
+  posts: Post[];
+  byYear?: boolean;
+}
+const { posts, byYear = false } = Astro.props;
+
+// Group by year when asked, otherwise one group with no heading.
+const groups = new Map<string, Post[]>();
+for (const post of posts) {
+  const key = byYear ? String(post.data.date.getUTCFullYear()) : "";
+  groups.set(key, [...(groups.get(key) ?? []), post]);
+}
+---
+
+{
+  [...groups].map(([year, items]) => (
+    <section>
+      {year && <h2 class="year">{year}</h2>}
+      <ul class="post-list">
+        {items.map((post) => (
+          <li>
+            <h3>
+              <a href={postUrl(post)}>{post.data.title}</a>
+            </h3>
+            <div class="meta">
+              <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+            </div>
+            <p>{post.data.excerpt}</p>
+            <div class="card-tags">
+              <TagList tags={post.data.tags} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))
+}

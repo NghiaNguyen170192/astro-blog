@@ -1,0 +1,65 @@
+---
+import { render } from "astro:content";
+import Layout from "~/layouts/Layout.astro";
+import TagList from "~/components/TagList.astro";
+import { getPosts, postUrl, formatDate, readingMinutes, type Post } from "~/site";
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  // Posts are newest first: the newer post is the one before, the older one after.
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, newer: posts[i - 1], older: posts[i + 1] },
+  }));
+}
+
+interface Props {
+  post: Post;
+  newer?: Post;
+  older?: Post;
+}
+const { post, newer, older } = Astro.props;
+const { Content } = await render(post);
+const hasMermaid = /^```mermaid\s*$/m.test(post.body ?? "");
+---
+
+<Layout title={post.data.title} description={post.data.excerpt} type="article" published={post.data.date}>
+  <article>
+    <header class="post-header">
+      <h1>{post.data.title}</h1>
+      <div class="meta">
+        <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+        <span>{readingMinutes(post.body)} min read</span>
+        <TagList tags={post.data.tags} />
+      </div>
+    </header>
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+  <footer class="post-footer" data-pagefind-ignore>
+    <nav class="post-nav" aria-label="More posts">
+      <div>
+        {
+          older && (
+            <a href={postUrl(older)}>
+              <span>← Older</span>
+              {older.data.title}
+            </a>
+          )
+        }
+      </div>
+      <div class="next">
+        {
+          newer && (
+            <a href={postUrl(newer)}>
+              <span>Newer →</span>
+              {newer.data.title}
+            </a>
+          )
+        }
+      </div>
+    </nav>
+  </footer>
+  {hasMermaid && <script src="../scripts/mermaid.ts"></script>}
+</Layout>

@@ -1,0 +1,68 @@
+# Builds the v2 blog image, pushes it to GHCR and tells my-linux-server to deploy
+# that exact tag. Flux rolls it out to nqtn.dev within about a minute.
+#
+# The deploy step needs repo secret SELFHOST_DISPATCH_TOKEN: a fine-grained PAT with
+# access to my-linux-server only, permission "Contents: Read and write" (the same
+# kind of token the xmas-2026 repo uses). Without it the image is still published,
+# and the step says how to deploy the tag by hand.
+name: Publish blog (v2)
+
+on:
+  push:
+    branches: [main]
+    paths: ["v2/**", ".github/workflows/publish-v2.yml"]
+  pull_request:
+    paths: ["v2/**", ".github/workflows/publish-v2.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  APP: blog                                     # folder under my-linux-server/k8s/apps
+  SELFHOST_REPO: NghiaNguyen170192/my-linux-server
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${APP}" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: v2
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.image }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Ask my-linux-server to deploy this tag
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.SELFHOST_DISPATCH_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::warning::SELFHOST_DISPATCH_TOKEN is not set, so nothing was deployed. Set newTag: ${TAG} in my-linux-server k8s/apps/${APP}/kustomization.yaml, or add the secret and rerun."
+            exit 0
+          fi
+          gh api "repos/${SELFHOST_REPO}/dispatches" \
+            -f event_type=image-published \
+            -F "client_payload[app]=${APP}" \
+            -F "client_payload[image]=${APP}" \
+            -F "client_payload[tag]=${TAG}"
