@@ -1,0 +1,167 @@
+---
+import { Image } from "astro:assets";
+import Layout from "~/layouts/Layout.astro";
+import portrait from "~/assets/portrait.jpg";
+
+// Work history, newest first. Client names are kept generic, like in the posts.
+type Project = { name?: string; points: string[] };
+type Role = { title: string; company: string; dates: string; projects: Project[] };
+
+const work: Role[] = [
+  {
+    title: "Application Developer",
+    company: "AS White Global",
+    dates: "Apr 2022 – Present",
+    projects: [
+      {
+        points: [
+          "Worked with a consulting partner's team to migrate a Pivotal CRM system to Dynamics 365 (Power Apps, Power Automate, Azure Logic Apps, Azure Functions, Microsoft Fabric).",
+          "Worked with several ISV solutions, including a nonprofit accelerator and PowerRoster, and defined deployment plans for Dynamics 365 alongside them.",
+          "Built custom data migration tools.",
+          "Worked across forms, views, ribbons, plug-ins, cloud flows and custom PCF controls.",
+          "Built complex Power Automate cloud flows with different triggers, integrated with SharePoint and Dataverse.",
+        ],
+      },
+    ],
+  },
+  {
+    title: "Senior Consultant",
+    company: "Netcompany",
+    dates: "Apr 2019 – Oct 2021",
+    projects: [
+      {
+        name: "Grant management and influenza case management systems",
+        points: [
+          ".NET Core 3.1, Angular 8, PostgreSQL and OpenID Connect.",
+          "Set up build and deployment pipelines in Azure DevOps for test, staging and production.",
+          "Set up the test servers in Azure and the on-premises staging and production servers.",
+          "Built the API for the mobile app.",
+          "Designed the architecture of an e-hospital solution.",
+          "Worked with the client to design an early-symptom COVID survey, to find patients for early treatment.",
+        ],
+      },
+      {
+        name: "A national health authority (Dynamics CRM 2016, on premises)",
+        points: [
+          "Built an invoicing integration used by several departments.",
+          "Migrated data from CRM 4.0 to Dynamics CRM 2016 with Scribe.",
+          "Built plug-ins, workflows, web resources, ribbons, entities, fields, security roles and views.",
+          "Designed the solution architecture and took part in sprint estimation.",
+          "Ran CRM training sessions for new team members.",
+          "Took three departments live, then handled change requests and bug fixes.",
+        ],
+      },
+    ],
+  },
+  {
+    title: "Senior Software Engineer",
+    company: "Harvey Nash Vietnam",
+    dates: "Jan 2018 – Mar 2019",
+    projects: [
+      {
+        name: "Dynamics 365 projects for a UK client",
+        points: [
+          "Built plug-ins, workflows, web resources, ribbons, entities, fields, security roles and views.",
+          "Set up business units and security roles.",
+          "Worked on site in the UK from April to July.",
+        ],
+      },
+    ],
+  },
+  {
+    title: "Software Engineer",
+    company: "Harvey Nash Vietnam",
+    dates: "Dec 2015 – Dec 2017",
+    projects: [
+      {
+        name: "Hospital workforce and payroll system",
+        points: [
+          "Added payroll features and audit reports (employee history, employee attribute history) with SSRS.",
+          "Wrote business logic in SQL and improved the system's performance with it.",
+          "Maintained the system and fixed bugs.",
+          "Worked in Scrum (daily stand-ups, planning, retrospectives) and estimated backlog items with project managers and application owners.",
+          "Used TFS for source control (branches, merges) and work tracking.",
+        ],
+      },
+    ],
+  },
+  {
+    title: "Web Developer",
+    company: "Amaris",
+    dates: "Nov 2014 – Dec 2015",
+    projects: [
+      {
+        points: [
+          "Built apps with ASP.NET MVC 4 and 5, and designed their SQL Server databases.",
+          "Built responsive UIs with Bootstrap, HTML5, CSS, JavaScript, jQuery and AJAX.",
+          "Customized libraries such as X-editable, Select2 and the Google Places API.",
+        ],
+      },
+    ],
+  },
+];
+
+const education = [
+  { title: "Master of Artificial Intelligence", school: "RMIT University Vietnam", dates: "Oct 2024 – Present" },
+  { title: "Bachelor of Information Technology", school: "RMIT University Vietnam", dates: "2011 – 2014" },
+];
+
+const links = [
+  { name: "LinkedIn", href: "https://www.linkedin.com/in/nghianguyen170192" },
+  { name: "GitHub", href: "https://github.com/NghiaNguyen170192" },
+];
+---
+
+<Layout title="About" description="Nghĩa Nguyễn: .NET and Dynamics 365 developer. Work experience and education.">
+  <section class="about-intro">
+    <Image src={portrait} alt="Nghĩa Nguyễn" width={96} height={96} class="portrait" loading="eager" />
+    <div>
+      <h1>About</h1>
+      <p>
+        I'm Nghĩa, a developer working on .NET, Dynamics 365 and the Power Platform, and Azure since 2014. This blog is
+        where I write up what I've learned along the way.
+      </p>
+      <p class="links">
+        {links.map((l) => <a href={l.href} rel="me noopener">{l.name}</a>)}
+      </p>
+    </div>
+  </section>
+
+  <h2>Work experience</h2>
+  <ol class="timeline">
+    {
+      work.map((role) => (
+        <li>
+          <div class="when">{role.dates}</div>
+          <h3>
+            {role.title} <span class="at">· {role.company}</span>
+          </h3>
+          {role.projects.map((p) => (
+            <>
+              {p.name && <h4>{p.name}</h4>}
+              <ul>
+                {p.points.map((point) => (
+                  <li>{point}</li>
+                ))}
+              </ul>
+            </>
+          ))}
+        </li>
+      ))
+    }
+  </ol>
+
+  <h2>Education</h2>
+  <ol class="timeline">
+    {
+      education.map((e) => (
+        <li>
+          <div class="when">{e.dates}</div>
+          <h3>
+            {e.title} <span class="at">· {e.school}</span>
+          </h3>
+        </li>
+      ))
+    }
+  </ol>
+</Layout>

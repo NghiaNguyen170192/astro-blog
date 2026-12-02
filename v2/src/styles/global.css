@@ -366,3 +366,78 @@ pre:has(> code.language-mermaid) {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
   color: inherit;
 }
+
+/* About page */
+.about-intro {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+.about-intro h1 {
+  margin: 0 0 0.5rem;
+}
+.about-intro p {
+  margin: 0 0 0.6rem;
+}
+.portrait {
+  border-radius: 50%;
+  flex: none;
+}
+.links {
+  display: flex;
+  gap: 1rem;
+}
+.timeline {
+  list-style: none;
+  margin: 1rem 0 2.5rem;
+  padding: 0 0 0 1.5rem;
+  border-left: 2px solid var(--line);
+}
+.timeline > li {
+  position: relative;
+  padding-bottom: 1.75rem;
+}
+.timeline > li:last-child {
+  padding-bottom: 0;
+}
+.timeline > li::before {
+  content: "";
+  position: absolute;
+  left: calc(-1.5rem - 7px);
+  top: 0.45rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--accent);
+}
+.timeline .when {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.timeline h3 {
+  margin: 0.1rem 0 0.4rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.timeline .at {
+  color: var(--muted);
+  font-weight: 400;
+}
+.timeline h4 {
+  margin: 0.8rem 0 0.2rem;
+  font-size: 0.98rem;
+}
+.timeline ul {
+  margin: 0.2rem 0 0;
+  padding-left: 1.2rem;
+}
+.timeline ul li {
+  margin: 0.15rem 0;
+}
+@media (max-width: 30rem) {
+  .about-intro {
+    flex-direction: column;
+  }
+}
