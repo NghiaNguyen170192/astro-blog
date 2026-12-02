@@ -106,13 +106,49 @@ const education = [
   { title: "Bachelor of Information Technology", school: "RMIT University Vietnam", dates: "2011 – 2014" },
 ];
 
+// From the Credly profile; each links to its verification page there.
+const credly = "https://www.credly.com/users/nghia-nguyen170192";
+const certifications = [
+  {
+    name: "Project Management Professional (PMP)®",
+    issuer: "Project Management Institute",
+    when: "2024, valid until 2027",
+    badge: "91943495-6735-42db-bd3f-e2ffecc45087",
+  },
+  {
+    name: "Microsoft Certified: Power Platform Functional Consultant Associate",
+    issuer: "Microsoft",
+    when: "2021 (expired 2022)",
+    badge: "e9319703-8a9b-4828-96c2-db341dd004b9",
+  },
+  {
+    name: "MCSA: Dynamics 365 – Certified 2018",
+    issuer: "Microsoft",
+    when: "2018",
+    badge: "1daf3503-9d08-49b6-859a-911f1c061968",
+  },
+  {
+    name: "Exam 716: Microsoft Dynamics 365 Customization and Configuration",
+    issuer: "Microsoft",
+    when: "2018",
+    badge: "b7ffd52e-b1ed-4b15-af0a-9b857c429bc1",
+  },
+  {
+    name: "Exam 715: Microsoft Dynamics 365 Customer Engagement Online Deployment",
+    issuer: "Microsoft",
+    when: "2018",
+    badge: "bc057fbd-4df4-4393-ba91-6fc759a57291",
+  },
+];
+
 const links = [
   { name: "LinkedIn", href: "https://www.linkedin.com/in/nghianguyen170192" },
   { name: "GitHub", href: "https://github.com/NghiaNguyen170192" },
+  { name: "Credly", href: credly },
 ];
 ---
 
-<Layout title="About" description="Nghĩa Nguyễn: .NET and Dynamics 365 developer. Work experience and education.">
+<Layout title="About" description="Nghĩa Nguyễn: .NET and Dynamics 365 developer. Work experience, certifications and education.">
   <section class="about-intro">
     <Image src={portrait} alt="Nghĩa Nguyễn" width={96} height={96} class="portrait" loading="eager" />
     <div>
@@ -150,6 +186,23 @@ const links = [
       ))
     }
   </ol>
+
+  <h2>Certifications</h2>
+  <ul class="certs">
+    {
+      certifications.map((c) => (
+        <li>
+          <strong>{c.name}</strong>
+          <span class="meta">
+            {c.issuer} · {c.when} ·{" "}
+            <a href={`https://www.credly.com/badges/${c.badge}`} rel="noopener">
+              Verify
+            </a>
+          </span>
+        </li>
+      ))
+    }
+  </ul>
 
   <h2>Education</h2>
   <ol class="timeline">
