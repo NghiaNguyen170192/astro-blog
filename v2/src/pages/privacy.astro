@@ -1,0 +1,59 @@
+---
+import Layout from "~/layouts/Layout.astro";
+import { SITE } from "~/site";
+
+const adsOn = Boolean(import.meta.env.PUBLIC_ADSENSE_CLIENT);
+const updated = "3 December 2026";
+---
+
+<Layout title="Privacy" description={`How ${SITE.url.replace("https://", "")} handles visitor data: analytics, ads and contact.`}>
+  <article class="prose">
+    <h1>Privacy</h1>
+    <p class="meta">Last updated {updated}</p>
+
+    <p>
+      This is a personal blog. It has no accounts, no comments and no sign-up, and I don't collect or sell personal
+      data. This page explains the few third-party services the site uses.
+    </p>
+
+    <h2>Hosting and Cloudflare</h2>
+    <p>
+      The site is served through <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, which processes
+      requests (including your IP address) to deliver pages and protect the site from abuse.
+    </p>
+
+    <h2>Analytics</h2>
+    <p>
+      I use <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> to see which posts are
+      read. It doesn't use cookies or local storage and doesn't track you across sites; it counts page views and
+      collects details such as the page, referrer, browser, country and page load timing.
+    </p>
+
+    <h2>Advertising</h2>
+    {
+      adsOn ? (
+        <p>
+          The site shows ads from Google AdSense. Google and its partners use cookies to serve ads based on your visits
+          to this and other websites. You can turn off personalised ads in{" "}
+          <a href="https://adssettings.google.com/">Google's Ad Settings</a>, and read how Google uses data at{" "}
+          <a href="https://policies.google.com/technologies/partner-sites">policies.google.com</a>. Where the law
+          requires it, you're asked for consent before these cookies are used.
+        </p>
+      ) : (
+        <p>
+          The site doesn't show ads at the moment. If that changes, this section will describe the ad provider and the
+          cookies it uses before any ads appear.
+        </p>
+      )
+    }
+
+    <h2>Contacting me</h2>
+    <p>
+      If you contact me (for example through LinkedIn), I use what you send only to reply and to discuss the work, and I
+      don't share it.
+    </p>
+
+    <h2>Questions</h2>
+    <p>For questions about this page or your data, use the details on the <a href="/contact/">contact page</a>.</p>
+  </article>
+</Layout>

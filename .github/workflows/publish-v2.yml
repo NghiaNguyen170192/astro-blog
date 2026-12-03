@@ -43,6 +43,9 @@ jobs:
         with:
           context: v2
           push: ${{ github.event_name != 'pull_request' }}
+          # Repository variable ADSENSE_CLIENT (ca-pub-...) turns on AdSense; unset means no ads.
+          build-args: |
+            PUBLIC_ADSENSE_CLIENT=${{ vars.ADSENSE_CLIENT }}
           tags: |
             ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
             ${{ steps.meta.outputs.image }}:latest

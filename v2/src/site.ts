@@ -4,6 +4,12 @@ export const SITE = {
   title: "Nghĩa Nguyễn",
   description: "Notes from building on .NET, Dynamics 365 and the Power Platform, Azure and a small home lab.",
   url: "https://nqtn.dev",
+  // Shown on the contact page as a mailto link when set (e.g. "hello@nqtn.dev").
+  // Empty: the page offers LinkedIn instead.
+  contactEmail: "",
+  linkedin: "https://www.linkedin.com/in/nghianguyen170192",
+  github: "https://github.com/NghiaNguyen170192",
+  credly: "https://www.credly.com/users/nghia-nguyen170192",
 };
 
 export type Post = CollectionEntry<"posts">;

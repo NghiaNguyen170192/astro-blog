@@ -47,6 +47,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           <a href="/">Posts</a>
           <a href="/tag/">Tags</a>
           <a href="/about/">About</a>
+          <a href="/contact/">Contact</a>
           <a href="/search/">Search</a>
           <a href="/rss.xml">RSS</a>
         </nav>
@@ -56,7 +57,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="wrap">© {new Date().getFullYear()} {SITE.title} · Built with Astro</div>
+      <div class="wrap">
+        <span>© {new Date().getFullYear()} {SITE.title} · Built with Astro</span>
+        <span class="footer-links">
+          <a href="/contact/">Work with me</a>
+          <a href="/privacy/">Privacy</a>
+        </span>
+      </div>
     </footer>
   </body>
 </html>

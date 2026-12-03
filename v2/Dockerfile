@@ -3,6 +3,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Google AdSense publisher id (ca-pub-...); empty means no ads. See src/components/Analytics.astro.
+ARG PUBLIC_ADSENSE_CLIENT=""
 # astro build, then pagefind builds the search index into dist/pagefind
 RUN npm run build
 

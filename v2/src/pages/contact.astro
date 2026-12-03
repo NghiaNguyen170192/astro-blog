@@ -1,0 +1,99 @@
+---
+import Layout from "~/layouts/Layout.astro";
+import { SITE } from "~/site";
+
+// What I take on as freelance work. Each area links to posts that show it.
+const services = [
+  {
+    title: "Dynamics 365 and Power Platform development",
+    text: "Plug-ins, client scripts in TypeScript, PCF controls, model-driven apps, Power Automate flows and Dataverse data modelling.",
+    proof: [
+      { label: "Unit testing plug-ins", href: "/unit-testing-dataverse-plugins-fakexrmeasy/" },
+      { label: "Typed form scripts", href: "/typescript-form-scripts-dynamics-365/" },
+    ],
+  },
+  {
+    title: "Migrations to Dataverse",
+    text: "Moving data and solutions from older CRMs or legacy Dynamics versions: mapping, migration tooling, and scripted solution ports you can rerun.",
+    proof: [
+      { label: "Porting a large solution", href: "/porting-dataverse-solution-script-pipeline/" },
+      { label: "Mapping a flat data feed", href: "/mapping-flat-data-feed-to-dataverse/" },
+    ],
+  },
+  {
+    title: "Azure integrations",
+    text: "Connecting Dataverse with other business systems using Azure Functions, Logic Apps, API Management and Service Bus, with infrastructure as code.",
+    proof: [
+      { label: "Anatomy of an integration platform", href: "/integration-platform-salesforce-dataverse-finance/" },
+      { label: "Fixing a sync race", href: "/two-integrations-one-record-field-ownership/" },
+    ],
+  },
+  {
+    title: ".NET APIs and back ends",
+    text: "ASP.NET Core APIs with clean domain logic, reliable messaging, tests and code-quality checks in CI.",
+    proof: [
+      { label: "Outbox and idempotency", href: "/domain-events-outbox-idempotency-dotnet/" },
+      { label: "Porting an API to .NET 10", href: "/porting-fastapi-to-dotnet-10-minimal-apis/" },
+    ],
+  },
+  {
+    title: "ALM, reviews and delivery",
+    text: "Solution and code reviews, Dynamics 365 project templates, deployment pipelines, and planning delivery as a certified PMP.",
+    proof: [{ label: "A Dynamics 365 project template", href: "/dynamics-365-project-template/" }],
+  },
+];
+---
+
+<Layout
+  title="Work with me"
+  description="Freelance Dynamics 365, Power Platform, Azure integration and .NET work. How to get in touch."
+>
+  <h1>Work with me</h1>
+  <p class="intro lead">
+    I'm a developer with over ten years on .NET, Dynamics 365 and the Power Platform, and Azure, and I take on freelance
+    work and short consulting engagements. If you have a project, a migration that's stuck, or a solution that needs a
+    second pair of eyes, I'd like to hear about it.
+  </p>
+
+  <section class="contact-box">
+    <h2>Get in touch</h2>
+    <p>Tell me briefly what you're working on, your timeline, and where you'd like help.</p>
+    <p class="contact-actions">
+      {
+        SITE.contactEmail ? (
+          <a class="button" href={`mailto:${SITE.contactEmail}?subject=${encodeURIComponent("Project enquiry")}`}>
+            Email {SITE.contactEmail}
+          </a>
+        ) : null
+      }
+      <a class={SITE.contactEmail ? "button secondary" : "button"} href={SITE.linkedin} rel="me noopener">
+        Message me on LinkedIn
+      </a>
+    </p>
+    <p class="meta">
+      More about me: <a href="/about/">experience and certifications</a> · <a href={SITE.github} rel="me noopener">GitHub</a> ·{" "}
+      <a href={SITE.credly} rel="me noopener">Credly</a>
+    </p>
+  </section>
+
+  <h2>What I can help with</h2>
+  <div class="services">
+    {
+      services.map((s) => (
+        <section class="service">
+          <h3>{s.title}</h3>
+          <p>{s.text}</p>
+          <p class="meta">
+            Related:{" "}
+            {s.proof.map((p, i) => (
+              <>
+                {i > 0 && " · "}
+                <a href={p.href}>{p.label}</a>
+              </>
+            ))}
+          </p>
+        </section>
+      ))
+    }
+  </div>
+</Layout>

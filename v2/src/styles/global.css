@@ -468,3 +468,69 @@ pre:has(> code.language-mermaid) {
 .certs strong {
   font-weight: 600;
 }
+
+/* Contact page */
+.lead {
+  font-size: 1.1em;
+  max-width: 48rem;
+}
+.contact-box {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--soft);
+  padding: 1.25rem 1.5rem;
+  margin: 1.5rem 0 2.5rem;
+}
+.contact-box h2 {
+  margin-top: 0;
+}
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.button {
+  display: inline-block;
+  padding: 0.55rem 1.1rem;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.button:hover {
+  filter: brightness(1.1);
+}
+.button.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+.services {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.service {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 1rem 1.25rem;
+}
+.service h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+.service p {
+  margin: 0 0 0.5rem;
+}
+.footer-links {
+  display: flex;
+  gap: 1rem;
+}
+.site-footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}

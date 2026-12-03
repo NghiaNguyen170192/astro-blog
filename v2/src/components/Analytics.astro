@@ -1,0 +1,22 @@
+---
+// Third-party scripts in <head>.
+//
+// Cloudflare Web Analytics needs nothing here: Cloudflare injects its beacon into
+// the HTML itself (auto-install, set up in my-linux-server infra/tofu/cloudflare).
+//
+// Google AdSense loads only when the build has PUBLIC_ADSENSE_CLIENT set to your
+// publisher id (ca-pub-...). The publish workflow passes it from the repository
+// variable ADSENSE_CLIENT. With it set, Auto ads choose where ads appear.
+const adsenseClient = import.meta.env.PUBLIC_ADSENSE_CLIENT;
+---
+
+{
+  adsenseClient && (
+    <script
+      is:inline
+      async
+      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
+      crossorigin="anonymous"
+    />
+  )
+}
