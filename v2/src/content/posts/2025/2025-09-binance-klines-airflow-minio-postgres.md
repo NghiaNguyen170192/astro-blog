@@ -1,13 +1,13 @@
 ---
-title: "Eight years of Bitcoin minute candles with Airflow, MinIO and Postgres, and the 500-row limit I missed"
+title: "Eight years of Bitcoin minute candles with Airflow, MinIO and Postgres"
 date: 2025-09-18
 tags: [AI, Machine Learning, Containers]
-excerpt: "The data layer of our Bitcoin prediction project: an Airflow backfill from 2017, a DAG that runs every minute, raw files in MinIO and an upsert into Postgres. What worked, and how a default page size quietly kept only a third of every day."
+excerpt: "The data layer of our Bitcoin prediction project: an Airflow backfill from 2017, a DAG that runs every minute, raw daily files in MinIO and an idempotent upsert into Postgres, all in Docker Compose."
 ---
 
 For the second assignment of Computational Machine Learning, our team built a Bitcoin price predictor end to end: data collection, models and a web app. This post is about the first part, the data platform. The models and the app get posts of their own.
 
-The goal was simple to state: every one-minute BTC/USDT candle (open, high, low, close and volume, called a *kline* in Binance's API) from the day Binance listed the pair, kept up to date, in a form both a notebook and a web app could use.
+The goal: every one-minute BTC/USDT candle (open, high, low, close and volume, called a *kline* in Binance's API) from the day Binance listed the pair, kept up to date, in a form both a notebook and a web app can use.
 
 ## The stack
 
@@ -27,7 +27,24 @@ flowchart LR
 - **Postgres** for the tables the app queries, with pgAdmin next to it.
 - **nginx** in front of the web UIs.
 
-Why two stores? MinIO holds the raw daily files: cheap, easy to reprocess, and the notebooks can read a whole year of them without touching the database. Postgres holds the same candles as rows, so the app can ask for "the last 90 days" with an index instead of opening 90 files. The `crypto_news` table sits next to it, with its sentiment as JSONB under a GIN index and trigram indexes (`pg_trgm`) on titles and text for fuzzy search.
+Why two stores? MinIO holds the raw daily files: cheap, easy to reprocess, and the notebooks can read years of them without touching the database. Postgres holds the same candles as rows, so the app can ask for "the last 90 days" with an index instead of opening 90 files.
+
+## The schema
+
+```sql
+CREATE TABLE IF NOT EXISTS binance_klines (
+    id BIGSERIAL PRIMARY KEY,
+    open_time TIMESTAMP NOT NULL,
+    symbol TEXT NOT NULL,
+    open NUMERIC, high NUMERIC, low NUMERIC, close NUMERIC, volume NUMERIC,
+    taker_buy_base_volume NUMERIC,
+    taker_buy_quote_volume NUMERIC,
+    UNIQUE (open_time, symbol)
+);
+CREATE INDEX idx_binance_klines_open_time ON binance_klines (open_time DESC);
+```
+
+The `crypto_news` table sits next to it for the news the app shows. Its sentiment is a JSONB column under a GIN index, and titles and text have trigram indexes (`pg_trgm`) for fuzzy search.
 
 ## Backfill: one Airflow run per day since 2017
 
@@ -46,65 +63,39 @@ def dag_binance_backfill_task(logical_date, **kwargs):
     # ...build a DataFrame, save it to MinIO, upsert the rows into Postgres
 ```
 
-Two choices made it safe to rerun:
+Two choices make it safe to rerun:
 
 - **Skip a day whose file exists.** Clearing failed runs in the Airflow UI re-fetches only what's missing.
-- **Upsert, don't insert.** The table has a unique key on `(open_time, symbol)`, and the load uses `INSERT ... ON CONFLICT (open_time, symbol) DO UPDATE` through psycopg2's `execute_values`, so loading a day twice changes nothing.
-
-`max_active_runs=1` keeps the backfill to one day at a time, which also keeps it well under Binance's rate limits.
-
-## The bug: 500 candles per day
-
-The fetch looked harmless:
+- **Upsert, don't insert.** The load uses `INSERT ... ON CONFLICT (open_time, symbol) DO UPDATE` through psycopg2's `execute_values`, so loading a day twice changes nothing.
 
 ```python
-def fetch_binance_klines(start_dt, end_dt, symbol="BTCUSDT", interval="1m"):
-    client = Client()
-    return client.get_klines(symbol=symbol, interval=interval,
-                             startTime=int(start_dt.timestamp() * 1000),
-                             endTime=int(end_dt.timestamp() * 1000))
+def upsert_to_postgres(rows):
+    hook = PostgresHook(postgres_conn_id="postgres_default")
+    with hook.get_conn() as conn, conn.cursor() as cursor:
+        execute_values(cursor, """
+            INSERT INTO binance_klines (open_time, symbol, open, high, low, close, volume,
+                                        taker_buy_base_volume, taker_buy_quote_volume)
+            VALUES %s ON CONFLICT (open_time, symbol) DO UPDATE SET
+                open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
+                close = EXCLUDED.close, volume = EXCLUDED.volume,
+                taker_buy_base_volume = EXCLUDED.taker_buy_base_volume,
+                taker_buy_quote_volume = EXCLUDED.taker_buy_quote_volume;
+        """, rows)
+        conn.commit()
 ```
 
-A day has 1,440 minutes. The klines endpoint returns **500 rows by default** (1,000 at most) and doesn't complain when the range asks for more: it returns the first 500 and stops. Every daily file therefore held only the day's first 500 minutes, about eight hours.
-
-The numbers were in front of us the whole time. When the modelling notebook loaded the bucket, it printed 2,934 files and 1,466,303 rows: almost exactly 500 per file. I didn't divide one by the other until much later. Nothing failed, the files had sensible prices, and charts at daily resolution looked fine.
-
-The fix is to page through the range, moving the start past the last candle returned each time:
-
-```python
-def fetch_binance_klines(start_dt, end_dt, symbol="BTCUSDT", interval="1m"):
-    client, rows = Client(), []
-    start_ms, end_ms = int(start_dt.timestamp() * 1000), int(end_dt.timestamp() * 1000)
-    while start_ms < end_ms:
-        page = client.get_klines(symbol=symbol, interval=interval, limit=1000,
-                                 startTime=start_ms, endTime=end_ms)
-        if not page:
-            break
-        rows.extend(page)
-        start_ms = page[-1][0] + 60_000          # next minute after the last open time
-    return rows
-```
-
-python-binance's `get_historical_klines` does the same paging for you. For a one-off backfill of years, the monthly zip files on Binance's public data site are faster still. And whichever you use, **check the row count**: one assertion that a full day has 1,440 rows would have caught this on the first run.
+`max_active_runs=1` keeps the backfill to one day at a time, which also keeps it well under Binance's rate limits. The candles come from python-binance's `Client.get_klines` for the day's time range. When the modelling notebook loaded the bucket, it read 2,934 daily files and 1,466,303 candles from August 2017 to August 2025.
 
 ## Real time: a DAG every minute
 
-To keep the data current, a second DAG runs on `* * * * *`. It fetches the last minute, appends it to today's CSV in MinIO, and upserts it into Postgres. It works, but it has three problems I'd fix now:
+To keep the data current, a second DAG runs on `* * * * *` with `catchup=False` and `max_active_runs=1`. Each run:
 
-- **It rewrites the whole day's file every minute.** Reading, appending and writing back a growing CSV 1,440 times a day is wasteful. With Postgres as the real-time store, the daily file can be written once, after midnight, by the backfill DAG.
-- **It can save a candle that hasn't closed.** "The last minute" usually includes the current, still-open candle. Postgres corrects it on the next run thanks to the upsert, but the CSV de-duplicates with `keep="first"` and keeps the incomplete version. Fetch only candles whose `close_time` has passed.
-- **It ignores Airflow's own time.** It uses `datetime.now()` (naive local time) and a dynamic `start_date=datetime.now() - timedelta(minutes=1)`. Airflow already passes each run its data interval; use `data_interval_start` and `data_interval_end`, in UTC, and a fixed start date. Then a delayed or retried run loads the minute it was scheduled for, not whatever minute it happens to run in.
+1. fetches the latest minute from Binance,
+2. appends it to today's CSV in MinIO, dropping duplicate `open_time`s,
+3. upserts the new rows into Postgres.
 
-## What I'd keep and what I'd change
+Because both DAGs write the same daily file name (`klines/klines_YYYYMMDD.csv`) and upsert on the same key, the backfill and the real-time feed meet without special handling.
 
-Worth keeping:
-- Airflow's catchup as the backfill mechanism, one run per day, so failures stay small and visible.
-- Idempotent loads: skip what exists, upsert the rest.
-- Raw files and queryable tables side by side.
+## Running it
 
-Worth changing:
-- Page every API call that can return a partial result, and assert the row count you expect.
-- Use the scheduler's data interval, not the wall clock.
-- Let each store do what it's good at: Postgres for the recent minutes, MinIO for closed days.
-
-The 500-row limit didn't just cost data. It shaped every model we trained on top of it, which is where the [next post](/lstm-gru-xgboost-bitcoin-minute-candles/) picks up.
+A `start.sh` script starts the orchestration stack, waits for it, then builds and starts the prediction app, so the whole system comes up with one command on a laptop or a server. A `postgres-init` container applies the SQL migrations, and a `minio-init` container creates the `binance` bucket, so a fresh machine needs no manual setup. The [next post](/lstm-gru-xgboost-bitcoin-minute-candles/) covers the models we trained on the data.

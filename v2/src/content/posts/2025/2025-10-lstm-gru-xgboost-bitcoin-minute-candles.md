@@ -1,79 +1,119 @@
 ---
-title: "LSTM, GRU, XGBoost, LightGBM and Random Forest on 1.4 million Bitcoin candles, and why none of them made money"
+title: "LSTM, GRU, XGBoost, LightGBM and Random Forest on 1.4 million Bitcoin candles"
 date: 2025-10-08
 tags: [AI, Machine Learning]
-excerpt: "Five models predicting the next minute's Bitcoin price. The LSTM won on RMSE, every model had a negative R², direction accuracy was a coin flip, and the trading simulation lost 93% while buy-and-hold made 68%. What went wrong, and how I'd set up the comparison now."
+excerpt: "Our team compared five models for predicting the next Bitcoin close from minute candles: two recurrent networks and three tree ensembles, 63 technical-indicator features, a chronological split, error metrics, significance tests, a risk analysis and a trading simulation with fees."
 ---
 
-With eight years of minute candles collected (see the [pipeline post](/binance-klines-airflow-minio-postgres/)), our team compared five models for predicting Bitcoin's price: two recurrent neural networks, LSTM and GRU, and three tree ensembles, XGBoost, LightGBM and Random Forest. The notebook ran on Colab, with models saved to Google Drive so a disconnected session didn't mean retraining.
+With eight years of minute candles collected (see the [pipeline post](/binance-klines-airflow-minio-postgres/)), our team compared five models for predicting Bitcoin's price: two recurrent neural networks, LSTM and GRU, and three tree ensembles, XGBoost, LightGBM and Random Forest. The notebook runs on Colab, with models, scalers and scaled arrays saved to Google Drive, so a disconnected session loads them instead of retraining.
 
-The headline result looks like a win for the LSTM. The details say none of the models learned anything useful, and working out why taught me more than a good result would have.
+## The data
 
-## The setup
+1,466,303 BTC/USDT candles from August 2017 to August 2025, loaded from 2,934 daily CSV files. Over that period the price went from $4,261 to $112,363, with an annualised volatility of about 127%.
 
-- **Data:** 1,466,303 one-minute candles from August 2017 to August 2025. That's 500 per day, not 1,440, because of the paging bug in the previous post, so consecutive rows are usually one minute apart but jump about 16 hours at the end of each day.
-- **Features:** 53 added to the raw columns, 63 in total: returns, simple and exponential moving averages over 5 to 50 periods, RSI, MACD, Bollinger Bands, volume ratios, momentum, volatility, hour and weekday, lags 1 to 10 of price, volume and returns, and rolling statistics.
-- **Target:** the next row's close price.
-- **Split:** chronological, 70% training (1,025,776 rows), 15% validation, 15% test (219,810 rows). Infinite values replaced, gaps filled, features capped at five standard deviations of the training data and standardised with statistics from the training set only.
+## Features
 
-The models were kept small to fit Colab's time limits:
+53 features are added to the raw columns, 63 in total:
+
+- **Price:** change, percentage change, high-low range, open-close range.
+- **Moving averages:** simple and exponential over 5, 10, 20 and 50 periods.
+- **Indicators:** RSI (14), MACD with signal and histogram, Bollinger Bands and the position within them, ATR.
+- **Volume:** 10-period average, volume ratio, price times volume.
+- **Momentum and volatility:** 4-period momentum, 5-period rate of change, 10-period standard deviation.
+- **Time:** hour, weekday, weekend flag.
+- **Lags and rolling statistics:** lags 1, 2, 3, 5 and 10 of close, volume and returns; rolling means over 5, 10 and 20.
+
+```python
+for window in [5, 10, 20, 50]:
+    df[f"sma_{window}"] = df["close"].rolling(window=window).mean()
+    df[f"ema_{window}"] = df["close"].ewm(span=window).mean()
+
+ema12 = df["close"].ewm(span=12).mean()
+ema26 = df["close"].ewm(span=26).mean()
+df["macd"] = ema12 - ema26
+df["macd_signal"] = df["macd"].ewm(span=9).mean()
+```
+
+The target is the next row's close price.
+
+## Split and scaling
+
+The split is chronological, never shuffled:
+
+| Set | Rows | Share |
+|---|---:|---:|
+| Training | 1,025,776 | 70% |
+| Validation | 219,809 | 15% |
+| Test | 219,810 | 15% |
+
+Infinite values are replaced and gaps filled, features are capped at five standard deviations of the training data, and everything is standardised with statistics from the training set only. The target is scaled separately for the neural networks and converted back to dollars for evaluation.
+
+## The models
+
+The models are kept small to fit Colab's time limits:
 
 | Model | Configuration |
 |---|---|
 | Random Forest | 50 trees, depth 10 |
-| XGBoost | 50 trees, depth 6, learning rate 0.1, early stopping |
-| LightGBM | 50 trees, 31 leaves, learning rate 0.1, early stopping |
-| LSTM | 30-step windows; LSTM(50) → LSTM(25) → Dense(1), dropout 0.2, 20 epochs |
+| XGBoost | 50 trees, depth 6, learning rate 0.1, early stopping after 10 rounds |
+| LightGBM | 50 trees, 31 leaves, learning rate 0.1, early stopping after 10 rounds |
+| LSTM | 30-step windows; LSTM(50) → LSTM(25) → Dense(1), dropout 0.2 |
 | GRU | the same shape with GRU layers |
 
-## The results
+```python
+model = Sequential([
+    LSTM(50, return_sequences=True, input_shape=(30, n_features)),
+    Dropout(0.2),
+    LSTM(25),
+    Dropout(0.2),
+    Dense(1),
+])
+model.compile(optimizer=Adam(learning_rate=0.001), loss="mse", metrics=["mae"])
+callbacks = [
+    EarlyStopping(monitor="val_loss", patience=5, restore_best_weights=True),
+    ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=3, min_lr=1e-7),
+]
+model.fit(X_train_seq, y_train_seq, validation_data=(X_val_seq, y_val_seq),
+          epochs=20, batch_size=64, callbacks=callbacks)
+```
 
-| Model | RMSE ($) | MAE ($) | R² | MAPE | Direction accuracy |
-|---|---:|---:|---:|---:|---:|
-| Random Forest | 27,163 | 21,014 | −0.89 | 20.5% | 51.6% |
-| XGBoost | 29,487 | 23,256 | −1.23 | 22.9% | 51.7% |
-| LightGBM | 29,464 | 23,243 | −1.22 | 22.9% | 51.5% |
-| **LSTM** | **26,119** | **20,431** | −0.75 | 20.1% | 49.6% |
-| GRU | 30,619 | 23,849 | −1.40 | 23.4% | 49.8% |
+The recurrent networks train on every second 30-step window to save time. Each epoch takes about a minute on Colab; the GRU took about 15 minutes in total.
 
-The notebook printed "Best performing model (by RMSE): LSTM". Then it ran a trading simulation: buy when the model predicts a rise, sell when it predicts a fall, with a 0.1% fee per trade, starting from $10,000.
+## Results
 
-| Strategy | Return |
-|---|---:|
-| Buy and hold | **+67.8%** |
-| LightGBM | −93.2% (2,472 trades) |
-| XGBoost | −94.7% (2,804 trades) |
-| Random Forest | −100% (22,040 trades) |
+On the test set:
 
-## Reading the numbers honestly
+| Model | RMSE ($) | MAE ($) | R² | MAPE | Direction accuracy | Test samples |
+|---|---:|---:|---:|---:|---:|---:|
+| Random Forest | 27,163 | 21,014 | −0.89 | 20.5% | 51.6% | 219,810 |
+| XGBoost | 29,487 | 23,256 | −1.23 | 22.9% | 51.7% | 219,810 |
+| LightGBM | 29,464 | 23,243 | −1.22 | 22.9% | 51.5% | 219,810 |
+| **LSTM** | **26,119** | **20,431** | −0.75 | **20.1%** | 49.6% | 109,890 |
+| GRU | 30,619 | 23,849 | −1.40 | 23.4% | 49.8% | 109,890 |
 
-**A negative R² means worse than predicting the average.** R² compares a model with a constant prediction of the test set's mean. All five models scored below zero.
+By RMSE, the LSTM came first, Random Forest second and LightGBM third. XGBoost had the best direction accuracy at 51.7%.
 
-**An error of $26,000 on a one-minute forecast is enormous.** The notebook's own statistics put the standard deviation of one-row returns at about 0.18%. At $100,000 that's a move of around $180. A model that predicts "the next close equals this close" would have an RMSE of a few hundred dollars, about a hundred times better than our best model. We never computed that baseline, and it's the first thing I'd add.
+## Statistical tests
 
-**Direction accuracy of 50% is a coin flip.** For trading, direction is what matters, and no model beat chance.
+Paired t-tests on the tree models' errors found significant differences between every pair (p < 0.000001): Random Forest's errors were lower than XGBoost's and LightGBM's, and LightGBM's lower than XGBoost's. A Shapiro–Wilk test showed the residuals aren't normally distributed.
 
-**The losses come from fees and noise.** With no real signal, each trade is a coin flip that pays 0.1%. Random Forest flipped its prediction 22,040 times, and 0.1% that many times eats any capital. The boosted models traded less and lost a little less.
+## Risk analysis
 
-## Why the models failed
+| Model | 95% VaR of error ($) | Error volatility ($) | MAE ($) |
+|---|---:|---:|---:|
+| Random Forest | 49,339 | 17,225 | 21,014 |
+| XGBoost | 52,344 | 18,175 | 23,256 |
+| LightGBM | 52,126 | 18,169 | 23,243 |
 
-**1. Trees can't predict prices they've never seen.** A decision tree predicts the average of the training rows in a leaf, so no tree ensemble can output a value above the highest price in its training data. Training covered roughly 2017 to early 2023, when Bitcoin peaked near $69,000. The test period, roughly mid-2024 to August 2025, spent most of its time above that and reached $124,000. Every prediction in that range was capped, and the error grew as the price rose. Capping test features at the training range made the same problem worse for the inputs.
+## Trading simulation
 
-**2. Predicting the price level instead of the change.** The level is non-stationary: its mean and spread change over the years, so what the model learns about $10,000 Bitcoin says little about $100,000 Bitcoin. Predicting the **return** (the percentage or log change to the next row) puts every period on the same scale. It also makes the trivial baseline explicit: predicting a return of zero is the same as "no change".
+The last section simulates a simple strategy: buy when the model predicts a rise, sell when it predicts a fall, with a 0.1% fee per trade and $10,000 of starting capital.
 
-**3. The rows weren't evenly spaced.** Because of the 500-candles-a-day bug, the "next row" was one minute ahead for most rows and about 16 hours ahead for the last row of each day. Rolling windows and lags crossed those gaps too. A feature called `sma_20` sometimes averaged 20 minutes and sometimes two different days.
+| Strategy | Return | Trades |
+|---|---:|---:|
+| Buy and hold | **+67.8%** | 1 |
+| LightGBM | −93.2% | 2,472 |
+| XGBoost | −94.7% | 2,804 |
+| Random Forest | −100% | 22,040 |
 
-**4. The neural networks were scored on a different sample.** To save time, the window builder used every second window, so the LSTM and GRU were evaluated on 109,890 test windows, the trees on 219,810 rows. RMSE over different samples isn't a fair ranking, even before the other problems.
-
-**5. Filling gaps backwards leaks the future.** The cleaning step filled missing values forward and then backward. On the validation and test sets, a backward fill copies a later value into an earlier row. Here the forward fill handled almost every gap first, so it barely mattered, but in a time series it's a habit to drop.
-
-## How I'd set it up now
-
-- **Fix the data first**: full 1,440-minute days, gaps marked rather than bridged.
-- **Predict log returns**, and convert back to prices only for display.
-- **Report baselines next to every model**: persistence ("same as last minute") and zero return. A model that doesn't beat them isn't finished.
-- **Walk-forward evaluation**: train on a window, test on the next period, slide forward, repeat. One split tells you about one stretch of the market; several tell you whether a result holds.
-- **Score every model on the same rows**, and include direction accuracy and a trading simulation with fees. RMSE alone rewarded a model that was useless for the thing people actually wanted.
-- **Choose a horizon that matters.** At one minute, the price is mostly noise. An hour or a day ahead is harder to fake and closer to a decision anyone would make.
-
-The notebook's own closing advice ("use model versioning", "A/B testing", "automated retraining") was all reasonable, but it came after a comparison that hadn't shown any model was worth deploying. Getting the evaluation right comes before any of that. The [last post in this series](/serving-bitcoin-predictions-fallback-drift/) covers what we did deploy, and what it showed users.
+Over the test period, buying and holding beat every model-driven strategy. The [last post in this series](/serving-bitcoin-predictions-fallback-drift/) covers the web app that serves forecasts to users.

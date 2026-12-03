@@ -7,7 +7,7 @@ excerpt: "My minor thesis compared six models, four feature sets and three ways 
 
 My Master of AI minor thesis asked a practical question: when you build a fraud detector, which decisions actually matter? Which model, which features, and what to do about fraud being rare? I tested every combination on the IEEE-CIS Fraud Detection dataset, a Kaggle competition built on real e-commerce card transactions.
 
-This post is the developer's version of the thesis: the setup, the results that surprised me, and what I'd tell someone building one.
+This post is the developer's version of the thesis: the setup and the results.
 
 ## The data
 
@@ -45,7 +45,7 @@ With 3.5% fraud, a model that says "legitimate" every time scores 96.5% accuracy
 - **Precision and recall**: of the transactions flagged, how many were fraud; of the fraud, how much was flagged.
 - **F1, balanced accuracy and MCC**, which combine those in different ways.
 
-The gap between the two AUCs is the first lesson. In an early run, LightGBM on the original features scored a **ROC-AUC of 0.904** and a **PR-AUC of 0.527**. Its precision was 0.22: for every fraud it flagged correctly, it flagged three or four legitimate transactions.
+The gap between the two AUCs shows why. In an early run, LightGBM on the original features scored a **ROC-AUC of 0.904** and a **PR-AUC of 0.527**. Its precision was 0.22: for every fraud it flagged correctly, it flagged three or four legitimate transactions.
 
 ## What the results said
 
@@ -60,7 +60,7 @@ The gap between the two AUCs is the first lesson. In an early run, LightGBM on t
 | XGBoost | 0.916 | **0.554** | **0.523** | 0.563 | **0.468** |
 | CatBoost | 0.904 | 0.509 | 0.401 | 0.612 | 0.378 |
 
-LightGBM had the best mean ROC-AUC, locally and on both Kaggle leaderboards; XGBoost had the best PR-AUC, precision, F1 and MCC. The difference between them (0.9163 and 0.9161) is far too small to call. Logistic regression's high recall comes with a precision of 9%, which no fraud team could work with.
+LightGBM had the best mean ROC-AUC, locally and on both Kaggle leaderboards; XGBoost had the best PR-AUC, precision, F1 and MCC. The difference between them (0.9163 and 0.9161) is far too small to call. Logistic regression's high recall comes with a precision of 9%.
 
 **Feature engineering barely mattered.** Adding the composite identifiers and time features changed the mean local ROC-AUC from 0.8775 to 0.8772, and the mean private Kaggle score went *down*, from 0.870 to 0.862. The best individual configurations did include them, but on average they didn't help.
 
@@ -80,13 +80,4 @@ This was the most useful result for practice. For XGBoost with reduced engineere
 
 Compared with SMOTE, undersampling caught **1,523 more frauds** and raised **10,924 more false alarms**. Neither is better in general. If every alert goes to a human reviewer, SMOTE's short list is what the team can handle. If a missed fraud is expensive and alerts are cheap (an automatic step-up check, say), undersampling's net is better.
 
-There's a catch the numbers hide. All of those counts use the default threshold of 0.5, and resampling mostly shifts where the model's probabilities fall. The ranking metrics barely moved: the original distribution actually had the best mean PR-AUC. Much of the difference between the three rows is really a difference in **threshold**. Choosing a threshold on validation data to hit a target alert volume, on the original distribution, might reach either row's trade-off without resampling at all. The thesis didn't test that, and it's the first thing I'd try next.
-
-## What I'd tell someone building one
-
-- **Split by time.** A random split on transaction data measures memory, not prediction.
-- **Don't report accuracy.** Report PR-AUC, and precision and recall at the threshold you'll actually use.
-- **Start with gradient boosting** on the raw features. In this study it beat the alternatives, and feature engineering added less than I expected.
-- **Cut redundant features.** It made the models smaller without hurting them.
-- **Decide the threshold from the cost of each error**, before choosing a resampling method. Resampling at a fixed threshold is a roundabout way of moving the threshold.
-- **Check results on later data.** Rankings that hold from one period to the next are the ones worth trusting.
+There's a catch the numbers hide. All of those counts use the default threshold of 0.5, and resampling mostly shifts where the model's probabilities fall. The ranking metrics barely moved: the original distribution actually had the best mean PR-AUC. Much of the difference between the three rows is really a difference in **threshold**. Threshold selection and probability calibration were outside the scope of the thesis.
