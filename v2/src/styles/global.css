@@ -468,6 +468,11 @@ pre:has(> code.language-mermaid) {
 .certs strong {
   font-weight: 600;
 }
+.certs .award-for {
+  flex-basis: 100%;
+  color: var(--muted, inherit);
+  font-size: 0.95em;
+}
 
 /* Contact page */
 .lead {

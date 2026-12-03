@@ -1,6 +1,6 @@
 ---
 title: "Auditable fields in EF Core: created and modified, set in one place"
-date: 2026-11-24
+date: 2024-09-17
 tags: [.NET, C#]
 excerpt: "Every table in my donation API has CreatedDate, CreatedBy, ModifiedDate and ModifiedBy, and no handler ever sets them. How SaveChanges stamps them, how to get the current user in without the domain knowing about HTTP, and the four ways audit fields quietly go wrong."
 ---
@@ -59,7 +59,7 @@ private void AuditableSaveChanges()
 }
 ```
 
-It runs inside the same database transaction as the save and before domain events are captured into the outbox (see the [outbox post](/domain-events-outbox-idempotency-dotnet/)), so an outbox message and the row it describes always agree on when the change happened.
+It runs inside the same database transaction as the save and before domain events are captured into the outbox (the outbox came later, see [that post](/domain-events-outbox-idempotency-dotnet/)), so an outbox message and the row it describes always agree on when the change happened.
 
 Two details that are easy to get wrong:
 
@@ -119,7 +119,7 @@ or accept that bulk changes aren't audited and say so in the code review checkli
 
 **3. Database defaults written for another database.** The model builder in this project still has a convention from a SQL Server past: properties marked `[DatabaseGenerated]` get `HasDefaultValueSql("GetDate()")` or `newsequentialid()`. Nothing uses it today, but on PostgreSQL the first migration that did would fail, because those are SQL Server functions. If you want database-side defaults, make them provider-aware (`now()` and `gen_random_uuid()` on Postgres), or keep stamping in code as here, where the provider doesn't matter.
 
-**4. Treating audit fields as an audit log.** Four columns tell you who touched a row *last*, not what changed or who changed it before. For contact details that's usually enough for support. For money it isn't: if a transaction's amount can be edited, the columns will tell you *that* it changed, not what it was. That's why I prefer corrections as new records for anything financial, as in my [ledger post](/cafe-order-system-ledger-reversals/), and it's on this API's list too, since a transaction's receipt details can still be edited in place. If you need full history, use a history table written in the same transaction, or the database's own temporal tables, not more columns.
+**4. Treating audit fields as an audit log.** Four columns tell you who touched a row *last*, not what changed or who changed it before. For contact details that's usually enough for support. For money it isn't: if a transaction's amount can be edited, the columns will tell you *that* it changed, not what it was. That's why I prefer corrections as new records for anything financial, as I later did in a [café ordering system](/cafe-order-system-ledger-reversals/), and it's on this API's list too, since a transaction's receipt details can still be edited in place. If you need full history, use a history table written in the same transaction, or the database's own temporal tables, not more columns.
 
 ## Summary
 
@@ -127,3 +127,5 @@ or accept that bulk changes aren't audited and say so in the code review checkli
 - Stamp them in one place (`SaveChanges` or an interceptor), in UTC, with one timestamp per save.
 - Get the user through a small interface the API, jobs and tests each implement.
 - Protect `Created*` from updates, remember that bulk operations bypass the stamping, and don't mistake "last modified by" for history.
+
+**Update, December 2026:** the unfinished parts are done. `SaveChanges` reads the clock once, stamps the user from `ICurrentUserAccessor` (a fixed system id when no accessor is registered, `Guid.Empty` for anonymous requests), skips deleted rows, and marks `CreatedDate` and `CreatedBy` as not modified on updates. The SQL Server defaults are now `now()` and `gen_random_uuid()`. Three tests pin the behaviour down. API requests still record the anonymous user until the API validates tokens, which waits on replacing IdentityServer4.

@@ -106,6 +106,28 @@ const education = [
   { title: "Bachelor of Information Technology", school: "RMIT University Vietnam", dates: "2011 – 2014" },
 ];
 
+// Recognition from Australian Red Cross while working with its ICT team, newest first.
+const awards = [
+  {
+    name: "Blue Spark Award",
+    issuer: "Australian Red Cross",
+    when: "June 2026",
+    for: "For championing a positive culture and demonstrating the organisation's values. Presented by the Deputy CEO.",
+  },
+  {
+    name: "Blue Spark Award",
+    issuer: "Australian Red Cross",
+    when: "March 2026",
+    for: "For championing a positive culture and demonstrating the organisation's values. Presented by the Deputy CEO.",
+  },
+  {
+    name: "Rising Star Award",
+    issuer: "Australian Red Cross",
+    when: "December 2025",
+    for: "For dedication and high performance across multiple ICT platforms. Presented by the Chief Information Officer.",
+  },
+];
+
 // From the Credly profile; each links to its verification page there.
 const credly = "https://www.credly.com/users/nghia-nguyen170192";
 const certifications = [
@@ -148,7 +170,7 @@ const links = [
 ];
 ---
 
-<Layout title="About" description="Nghĩa Nguyễn: .NET and Dynamics 365 developer. Work experience, certifications and education.">
+<Layout title="About" description="Nghĩa Nguyễn: .NET and Dynamics 365 developer. Work experience, awards, certifications and education.">
   <section class="about-intro">
     <Image src={portrait} alt="Nghĩa Nguyễn" width={96} height={96} class="portrait" loading="eager" />
     <div>
@@ -186,6 +208,21 @@ const links = [
       ))
     }
   </ol>
+
+  <h2>Awards</h2>
+  <ul class="certs">
+    {
+      awards.map((a) => (
+        <li>
+          <strong>{a.name}</strong>
+          <span class="meta">
+            {a.issuer} · {a.when}
+          </span>
+          <span class="award-for">{a.for}</span>
+        </li>
+      ))
+    }
+  </ul>
 
   <h2>Certifications</h2>
   <ul class="certs">

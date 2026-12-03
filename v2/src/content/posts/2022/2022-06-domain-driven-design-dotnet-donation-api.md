@@ -1,11 +1,11 @@
 ---
 title: "Domain-driven design in a small .NET API: aggregates, invariants and ids instead of navigation"
-date: 2026-11-14
+date: 2022-06-14
 tags: [.NET, C#, ASP.NET Core]
 excerpt: "DDD is often explained with huge systems. My donation API is small enough to show the parts that pay off anyway: entities that can't be put in an invalid state, an aggregate root that owns its rules, references by id, and domain events instead of side effects."
 ---
 
-Domain-driven design gets explained with large systems and a lot of vocabulary. I find it easier to see in a small codebase where each idea has to earn its place. My donation API (.NET 10, PostgreSQL, MediatR, the same project behind the [outbox post](/domain-events-outbox-idempotency-dotnet/)) has contacts, payment methods, payment schedules, transactions, journals and receipts. This post walks through how its domain layer is built and why.
+Domain-driven design gets explained with large systems and a lot of vocabulary. I find it easier to see in a small codebase where each idea has to earn its place. My donation API, a side project on .NET 6, PostgreSQL and MediatR, has contacts, payment methods, payment schedules, transactions, journals and receipts. This post walks through how its domain layer is built and why.
 
 ## The layers
 
@@ -119,7 +119,7 @@ await paymentScheduleRepository.AddAsync(schedule, cancellationToken);
 await unitOfWork.SaveChangesAsync(cancellationToken);
 ```
 
-The base `Entity` keeps a private list of `IDomainEvent`s, and `SaveChangesAsync` turns them into outbox rows in the same database transaction (the details are in the [outbox post](/domain-events-outbox-idempotency-dotnet/)). The domain stays free of HTTP calls, PDF generation and message brokers, and the reactions can't happen for a change that didn't commit.
+The base `Entity` keeps a private list of `IDomainEvent`s, and `SaveChangesAsync` turns them into outbox rows in the same database transaction (that part grew into a transactional outbox later, which [got its own post](/domain-events-outbox-idempotency-dotnet/)). The domain stays free of HTTP calls, PDF generation and message brokers, and the reactions can't happen for a change that didn't commit.
 
 ## Identity and equality
 

@@ -5,7 +5,7 @@ tags: [.NET, ASP.NET Core, C#]
 excerpt: "A donation API for a cloud computing course gave me a reason to build the reliability patterns I usually only read about: domain events captured into an outbox in the same transaction, a background processor, and a pipeline behavior that makes commands safe to retry."
 ---
 
-For a cloud computing course, I built a donation-management API: donors, payment methods, recurring schedules, transactions, journal entries and receipts, in a simulated workflow with no real payments. The domain is close to the nonprofit CRM work I do in Dynamics 365, but on plain .NET 10, EF Core and PostgreSQL. It was a good excuse to implement three patterns properly: **domain events**, a **transactional outbox**, and **idempotent commands**.
+For a cloud computing course, I extended the donation-management API I've been building on the side since 2022: donors, payment methods, recurring schedules, transactions, journal entries and receipts, in a simulated workflow with no real payments. The domain is close to the nonprofit CRM work I do in Dynamics 365, but on plain .NET 10, EF Core and PostgreSQL. It was a good excuse to implement three patterns properly: **domain events**, a **transactional outbox**, and **idempotent commands**.
 
 ## The problem these patterns solve
 

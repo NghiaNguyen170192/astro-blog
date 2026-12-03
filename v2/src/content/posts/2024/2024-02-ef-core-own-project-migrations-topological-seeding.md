@@ -1,6 +1,6 @@
 ---
 title: "EF Core in its own project: migrations without the API, and seed data in dependency order"
-date: 2026-11-17
+date: 2024-02-20
 tags: [.NET, C#, Containers]
 excerpt: "Moving the DbContext, configurations and migrations out of the API into an infrastructure project, then running them from a small console app. Migration tasks and seeds declare what they depend on, and a topological sort decides the order, so adding a seed never means renumbering the others."
 ---
@@ -165,10 +165,12 @@ Two choices in the seeds made them more useful than I expected:
 
 ## Let failures reach the exit code
 
-The runner catches exceptions to log them. Make sure it **rethrows** (or sets a non-zero exit code) afterwards. Whatever starts the runner, whether a CI job, a Kubernetes Job or an Aspire `WaitForCompletion`, only sees the exit code. A runner that logs an error and exits with 0 reports a failed migration as a success, and the API then starts against a half-migrated database. I wrote about how that bit me in the [Aspire post](/aspire-apphost-postgres-migrations/).
+The runner catches exceptions to log them. Make sure it **rethrows** (or sets a non-zero exit code) afterwards. Whatever starts the runner, whether a CI job, a Kubernetes Job or a script, only sees the exit code. A runner that logs an error and exits with 0 reports a failed migration as a success, and the API then starts against a half-migrated database.
 
 ## Why bother
 
 - **The API never migrates.** It starts faster, can run with a database user that isn't allowed to alter tables, and scaling to several replicas can't cause concurrent migrations.
 - **One command builds a working database** from nothing, the same locally, in CI and in a container.
 - **Order is declared, not maintained.** Each task and seed states its own dependencies, and the sort handles the rest.
+
+**Update, December 2026:** two years on, the runner is started by an Aspire AppHost with `WaitForCompletion`, and the exit-code advice above turned out to be the part I hadn't actually followed: my runner logged the exception and still exited with 0. The [Aspire AppHost post](/aspire-apphost-postgres-migrations/) has the story. It now returns 1 on failure, the sort fix is in, and it also rejects a dependency on a type that isn't registered, instead of reporting it as a cycle.
