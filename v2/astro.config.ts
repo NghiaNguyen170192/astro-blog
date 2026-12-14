@@ -6,7 +6,8 @@ export default defineConfig({
   site: "https://nqtn.dev",
   output: "static",
   trailingSlash: "always",
-  build: { format: "directory" },
+  // Inline the one small stylesheet (~3 KB gzipped) so first paint does not wait on a CSS request.
+  build: { format: "directory", inlineStylesheets: "always" },
   integrations: [sitemap()],
   markdown: {
     syntaxHighlight: {
