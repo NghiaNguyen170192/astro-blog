@@ -185,7 +185,8 @@ const links = [
     </div>
   </section>
 
-  <h2>Work experience</h2>
+  <details class="section" open>
+    <summary><h2>Work experience</h2></summary>
   <ol class="timeline">
     {
       work.map((role) => (
@@ -209,7 +210,10 @@ const links = [
     }
   </ol>
 
-  <h2>Awards</h2>
+  </details>
+
+  <details class="section">
+    <summary><h2>Awards</h2></summary>
   <ul class="certs">
     {
       awards.map((a) => (
@@ -224,7 +228,10 @@ const links = [
     }
   </ul>
 
-  <h2>Certifications</h2>
+  </details>
+
+  <details class="section">
+    <summary><h2>Certifications</h2></summary>
   <ul class="certs">
     {
       certifications.map((c) => (
@@ -241,7 +248,10 @@ const links = [
     }
   </ul>
 
-  <h2>Education</h2>
+  </details>
+
+  <details class="section">
+    <summary><h2>Education</h2></summary>
   <ol class="timeline">
     {
       education.map((e) => (
@@ -254,4 +264,5 @@ const links = [
       ))
     }
   </ol>
+  </details>
 </Layout>

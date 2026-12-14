@@ -388,6 +388,43 @@ pre:has(> code.language-mermaid) {
   display: flex;
   gap: 1rem;
 }
+/* About: collapsible sections */
+details.section {
+  border-bottom: 1px solid var(--line);
+}
+details.section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+  padding: 0.9rem 0;
+}
+details.section > summary::-webkit-details-marker {
+  display: none;
+}
+details.section > summary h2 {
+  margin: 0;
+}
+details.section > summary::after {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+details.section[open] > summary::after {
+  transform: rotate(-135deg);
+}
+details.section > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .timeline {
   list-style: none;
   margin: 1rem 0 2.5rem;
@@ -477,7 +514,6 @@ pre:has(> code.language-mermaid) {
 /* Contact page */
 .lead {
   font-size: 1.1em;
-  max-width: 48rem;
 }
 .contact-box {
   border: 1px solid var(--line);
