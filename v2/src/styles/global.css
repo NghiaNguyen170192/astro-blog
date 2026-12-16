@@ -882,14 +882,19 @@ details.section > summary:focus-visible {
 .year-watermark {
   display: none;
 }
-@media (min-width: 64rem) {
-  .archive.has-rail {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 11rem;
-    gap: 3.5rem;
-  }
+/* The list keeps the full centred column, like every other page; the rail hangs in
+   the right-hand margin and only appears when that margin is wide enough for it. */
+.archive.has-rail {
+  position: relative;
+}
+@media (min-width: 88rem) {
   .year-rail {
     display: block;
+    position: absolute;
+    top: 0;
+    left: calc(100% + 1.5rem);
+    height: 100%;
+    width: min(12rem, calc((100vw - 100%) / 2 - 2.5rem));
   }
 }
 .year-rail-sticky {
