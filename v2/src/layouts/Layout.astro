@@ -1,5 +1,7 @@
 ---
 import Analytics from "~/components/Analytics.astro";
+import SearchDialog from "~/components/SearchDialog.astro";
+import ThemeToggle from "~/components/ThemeToggle.astro";
 import { SITE } from "~/site";
 import "~/styles/global.css";
 
@@ -26,6 +28,17 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
     <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      // Apply the saved theme (or the system one) before first paint, so there is no flash.
+      (() => {
+        let t;
+        try {
+          t = localStorage.getItem("theme");
+        } catch {}
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
@@ -43,14 +56,19 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <header class="site-header">
       <div class="wrap">
         <a class="site-title" href="/">{SITE.title}</a>
-        <nav aria-label="Main">
-          <a href="/">Posts</a>
-          <a href="/tag/">Tags</a>
-          <a href="/about/">About</a>
-          <a href="/contact/">Contact</a>
-          <a href="/search/">Search</a>
-          <a href="/rss.xml">RSS</a>
-        </nav>
+        <div class="header-right">
+          <nav aria-label="Main">
+            <a href="/">Posts</a>
+            <a href="/tag/">Tags</a>
+            <a href="/about/">About</a>
+            <a href="/contact/">Contact</a>
+            <a href="/rss.xml">RSS</a>
+          </nav>
+          <div class="header-actions">
+            <SearchDialog />
+            <ThemeToggle />
+          </div>
+        </div>
       </div>
     </header>
     <main id="main" class="wrap" data-pagefind-body={type === "article" ? "" : undefined}>

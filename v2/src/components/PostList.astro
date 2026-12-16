@@ -14,28 +14,131 @@ for (const post of posts) {
   const key = byYear ? String(post.data.date.getUTCFullYear()) : "";
   groups.set(key, [...(groups.get(key) ?? []), post]);
 }
+const years = [...groups].map(([year, items]) => ({ year, count: items.length }));
+const rail = byYear && years.length > 1;
 ---
 
-{
-  [...groups].map(([year, items]) => (
-    <section>
-      {year && <h2 class="year">{year}</h2>}
-      <ul class="post-list">
-        {items.map((post) => (
-          <li>
-            <h3>
-              <a href={postUrl(post)}>{post.data.title}</a>
-            </h3>
-            <div class="meta">
-              <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+<div class:list={["archive", { "has-rail": rail }]}>
+  <div class="archive-list">
+    {
+      [...groups].map(([year, items]) => (
+        <section id={year ? `y${year}` : undefined} class="year-section">
+          {year && <h2 class="year">{year}</h2>}
+          <ul class="post-list">
+            {items.map((post) => (
+              <li>
+                <h3>
+                  <a href={postUrl(post)}>{post.data.title}</a>
+                </h3>
+                <div class="meta">
+                  <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                </div>
+                <p>{post.data.excerpt}</p>
+                <div class="card-tags">
+                  <TagList tags={post.data.tags} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+
+  {
+    rail && (
+      <>
+        <aside class="year-rail" aria-label="Archive years">
+          <div class="year-rail-sticky">
+            <p class="year-rail-title">Archive</p>
+            <div class="year-rail-track">
+              <ul>
+                {years.map(({ year, count }, i) => (
+                  <li>
+                    <a
+                      href={`#y${year}`}
+                      data-year={year}
+                      data-active={i === 0 ? "true" : undefined}
+                      aria-label={`${year}, ${count} ${count === 1 ? "post" : "posts"}`}
+                    >
+                      <span class="y">{year}</span>
+                      <span class="n">{count}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <span class="year-rail-progress" aria-hidden="true" />
             </div>
-            <p>{post.data.excerpt}</p>
-            <div class="card-tags">
-              <TagList tags={post.data.tags} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))
-}
+          </div>
+        </aside>
+        <div class="year-watermark" aria-hidden="true">
+          {years.map(({ year }, i) => (
+            <span data-year={year} data-active={i === 0 ? "true" : undefined}>
+              <span class="full">{year}</span>
+              <span class="short">{year.slice(-2)}</span>
+            </span>
+          ))}
+        </div>
+      </>
+    )
+  }
+</div>
+
+<script>
+  // Highlight the year being read in the side rail and the background watermark.
+  const rail = document.querySelector<HTMLElement>(".year-rail");
+  if (rail) {
+    const READ_LINE = 140;
+    const links = [...rail.querySelectorAll<HTMLAnchorElement>("a[data-year]")];
+    const marks = [...document.querySelectorAll<HTMLElement>(".year-watermark [data-year]")];
+    const sections = links.map((a) => document.getElementById(`y${a.dataset.year}`)!);
+    const progress = rail.querySelector<HTMLElement>(".year-rail-progress")!;
+    const watermark = document.querySelector<HTMLElement>(".year-watermark")!;
+    const footer = document.querySelector<HTMLElement>(".site-footer");
+    let frame = 0;
+    let lockUntil = 0;
+    let current = -1;
+
+    const activate = (n: number) => {
+      if (n !== current) {
+        current = n;
+        links.forEach((a, i) => {
+          a.toggleAttribute("aria-current", i === n);
+          a.dataset.active = String(i === n);
+        });
+        marks.forEach((m, i) => (m.dataset.active = String(i === n)));
+      }
+      const a = links[n];
+      progress.style.height = `${a.offsetTop + a.offsetHeight}px`;
+    };
+
+    const update = () => {
+      frame = 0;
+      // Keep the watermark above the footer.
+      if (footer) {
+        const overlap = innerHeight - footer.getBoundingClientRect().top + 16;
+        watermark.style.translate = `0 ${-Math.max(0, overlap)}px`;
+      }
+      if (performance.now() < lockUntil) return;
+      let n = 0;
+      sections.forEach((s, i) => {
+        if (s.getBoundingClientRect().top <= READ_LINE) n = i;
+      });
+      if (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) n = sections.length - 1;
+      activate(n);
+    };
+    const schedule = () => (frame ||= requestAnimationFrame(update));
+
+    // A click on a year jumps there; hold the highlight while the page scrolls.
+    links.forEach((a, i) =>
+      a.addEventListener("click", () => {
+        activate(i);
+        lockUntil = performance.now() + 600;
+      }),
+    );
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule);
+    document.documentElement.classList.add("has-watermark");
+    update();
+  }
+</script>

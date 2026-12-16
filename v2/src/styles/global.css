@@ -1,22 +1,42 @@
+/* Theme: light by default. A tiny script in <head> sets data-theme from the saved
+   choice (or the system setting) before first paint; without JS the media query decides. */
 :root {
   --bg: #ffffff;
   --fg: #1f2328;
   --muted: #59636e;
   --line: #d1d9e0;
   --soft: #f6f8fa;
+  --chip: #eef1f4;
   --accent: #0b63ce;
+  --watermark: rgba(11, 99, 206, 0.06);
   --width: 72rem;
-  color-scheme: light dark;
+  --mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0d1117;
+  --fg: #e6edf3;
+  --muted: #9198a1;
+  --line: #30363d;
+  --soft: #161b22;
+  --chip: #1f252d;
+  --accent: #5aa8ff;
+  --watermark: rgba(90, 168, 255, 0.07);
+  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #0d1117;
     --fg: #e6edf3;
     --muted: #9198a1;
     --line: #30363d;
     --soft: #161b22;
+    --chip: #1f252d;
     --accent: #5aa8ff;
+    --watermark: rgba(90, 168, 255, 0.07);
+    color-scheme: dark;
   }
 }
 
@@ -112,7 +132,7 @@ a {
   padding: 0;
   margin: 0;
 }
-.post-list li {
+.post-list > li {
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
 }
@@ -143,23 +163,41 @@ a {
 .tags {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.5rem;
   list-style: none;
   padding: 0;
   margin: 0;
 }
-.tags a {
-  display: inline-block;
-  font-size: 0.82rem;
-  padding: 0.05rem 0.55rem;
-  border: 1px solid var(--line);
+/* Tag badges: soft pill, monospace, no border. */
+.tags a,
+.tag-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0.1rem 0.65rem;
   border-radius: 999px;
+  background: var(--chip);
   color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
   text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
-.tags a:hover {
+.tags a:hover,
+.tag-badge:hover {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
   color: var(--accent);
-  border-color: var(--accent);
+}
+.tags a:focus-visible,
+.tag-badge:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tag-badge .n {
+  margin-left: 0.4rem;
+  opacity: 0.7;
 }
 .featured {
   border: 1px solid var(--line);
@@ -248,7 +286,7 @@ a {
 
 /* Code */
 code {
-  font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+  font-family: var(--mono);
   font-size: 0.88em;
 }
 :not(pre) > code {
@@ -272,9 +310,13 @@ pre {
   color: var(--shiki-light);
   background-color: var(--soft);
 }
+:root[data-theme="dark"] .astro-code,
+:root[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark);
+}
 @media (prefers-color-scheme: dark) {
-  .astro-code,
-  .astro-code span {
+  :root:not([data-theme]) .astro-code,
+  :root:not([data-theme]) .astro-code span {
     color: var(--shiki-dark);
   }
 }
@@ -574,4 +616,421 @@ details.section > summary:focus-visible {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.5rem 1rem;
+}
+
+/* Header actions: search pill and theme toggle */
+.site-header .wrap {
+  align-items: center;
+}
+.header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.search-trigger,
+.icon-button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  color: var(--muted);
+}
+.search-trigger svg,
+.icon-button svg,
+.cmdk-input svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 1.9rem;
+  padding: 0 0.35rem 0 0.7rem;
+  border-radius: 999px;
+  background: var(--chip);
+  font-size: 0.82rem;
+  transition: color 0.15s ease;
+}
+.search-trigger:hover {
+  color: var(--fg);
+}
+.search-trigger kbd {
+  border-radius: 999px;
+  background: var(--bg);
+  padding: 0.05rem 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: transparent;
+  transition: color 0.15s ease;
+}
+.icon-button:hover {
+  color: var(--fg);
+}
+.search-trigger:focus-visible,
+.icon-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.theme-toggle svg {
+  transition: transform 0.3s ease;
+}
+.theme-toggle:hover .icon-sun {
+  transform: rotate(30deg);
+}
+.theme-toggle:hover .icon-moon {
+  transform: rotate(-18deg);
+}
+/* Show the theme you would switch to. */
+.theme-toggle .icon-sun,
+:root[data-theme="dark"] .theme-toggle .icon-moon {
+  display: none;
+}
+:root[data-theme="dark"] .theme-toggle .icon-sun {
+  display: block;
+}
+/* No JS: the toggle cannot work. */
+:root:not([data-theme]) .theme-toggle {
+  display: none;
+}
+@media (max-width: 40rem) {
+  .search-trigger {
+    width: 2rem;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+  }
+  .search-trigger .label,
+  .search-trigger kbd {
+    display: none;
+  }
+}
+/* Theme switch: the new theme grows as a circle from the button (see ThemeToggle.astro). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Search dialog */
+.cmdk {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: min(32rem, 80dvh);
+  margin: max(12dvh, calc(50dvh - 15rem)) auto auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.12), 0 3px 9px rgb(0 0 0 / 0.16), 0 1px 1px rgb(0 0 0 / 0.16);
+  overflow: hidden;
+  flex-direction: column;
+}
+.cmdk[open] {
+  display: flex;
+  animation: cmdk-in 0.15s ease;
+}
+.cmdk::backdrop {
+  background: rgb(0 0 0 / 0.35);
+  animation: cmdk-fade 0.15s ease;
+}
+@keyframes cmdk-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes cmdk-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmdk[open],
+  .cmdk::backdrop {
+    animation: none;
+  }
+}
+.cmdk-input {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.cmdk-input input {
+  flex: 1;
+  min-width: 0;
+  height: 3rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.cmdk-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem;
+}
+.cmdk-heading {
+  padding: 0.5rem 0.65rem 0.3rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.cmdk-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  color: var(--fg);
+  font-size: 0.9rem;
+  text-decoration: none;
+  scroll-margin: 0.35rem;
+}
+.cmdk-item .t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmdk-item .h {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.cmdk-item[aria-selected="true"] {
+  background: var(--chip);
+}
+.cmdk-empty {
+  margin: 0;
+  padding: 1.25rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.cmdk-footer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 2.25rem;
+  padding: 0 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cmdk-footer > span {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.cmdk-footer kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: 5px;
+  background: var(--chip);
+  font-family: var(--mono);
+  font-size: 0.65rem;
+}
+.cmdk-active {
+  margin-left: auto;
+  min-width: 0;
+  color: var(--fg);
+}
+.cmdk-active .go {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Year timeline: a sticky "Archive" rail on the right of year-grouped lists. */
+.year-section {
+  scroll-margin-top: 1.5rem;
+}
+.year-rail,
+.year-watermark {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .archive.has-rail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 11rem;
+    gap: 3.5rem;
+  }
+  .year-rail {
+    display: block;
+  }
+}
+.year-rail-sticky {
+  position: sticky;
+  top: 2rem;
+  max-height: calc(100dvh - 4rem);
+  display: flex;
+  flex-direction: column;
+  padding-top: 2.4rem;
+}
+.year-rail-title {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+.year-rail-track {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.year-rail ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--line);
+}
+.year-rail a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.3rem 0.25rem 0.3rem 1rem;
+  color: var(--muted);
+  opacity: 0.75;
+  text-decoration: none;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+.year-rail a:hover,
+.year-rail a[data-active="true"] {
+  color: var(--fg);
+  opacity: 1;
+}
+.year-rail .y {
+  width: 2.75rem;
+  font-size: 1.05rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.year-rail .n {
+  width: 1.5rem;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.year-rail a[data-active="true"] .n {
+  color: var(--accent);
+  opacity: 1;
+}
+.year-rail-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 0;
+  background: var(--fg);
+  pointer-events: none;
+  transition: height 0.3s ease-out;
+}
+
+/* The year being read, very large and faint, behind the page. */
+.has-watermark .year-watermark {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.year-watermark > span {
+  position: absolute;
+  right: -0.04em;
+  bottom: -0.16em;
+  color: var(--watermark);
+  font-size: clamp(9rem, 27vw, 27rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+  line-height: 0.72;
+  opacity: 0;
+  transform: translateY(0.05em);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.year-watermark > span[data-active="true"] {
+  opacity: 1;
+  transform: none;
+}
+.year-watermark .short {
+  display: none;
+}
+@media (max-width: 63.999rem) {
+  .year-watermark > span {
+    font-size: clamp(13rem, 42vw, 20rem);
+  }
+  .year-watermark .full {
+    display: none;
+  }
+  .year-watermark .short {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .year-rail-progress,
+  .year-watermark,
+  .year-watermark > span {
+    transition: none;
+  }
+}
+@media print {
+  .year-watermark,
+  .year-rail {
+    display: none !important;
+  }
+}
+
+/* Narrow screens: search and theme sit on the title row, the nav wraps below. */
+@media (max-width: 40rem) {
+  .header-right {
+    display: contents;
+  }
+  .header-actions {
+    order: 2;
+    margin-right: -0.4rem;
+  }
+  .site-header nav {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.1rem;
+  }
 }

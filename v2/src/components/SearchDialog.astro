@@ -1,0 +1,183 @@
+---
+// Command-palette search: a pill in the header opens a dialog (also Ctrl/Cmd+K or "/").
+// It filters post titles, excerpts and tags from /search-index.json, and hands off to
+// the Pagefind page (/search/?q=...) for full-text search.
+---
+
+<button type="button" class="search-trigger" data-search-open aria-label="Search pages and posts" aria-keyshortcuts="Control+K Meta+K">
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+  <span class="label">Search</span>
+  <kbd data-kbd>Ctrl K</kbd>
+</button>
+
+<dialog id="cmdk" class="cmdk" aria-label="Search pages and posts">
+  <div class="cmdk-input">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <input
+      id="cmdk-q"
+      type="text"
+      placeholder="Search posts, tags and pages…"
+      autocomplete="off"
+      spellcheck="false"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="cmdk-list"
+      aria-autocomplete="list"
+    />
+  </div>
+  <div id="cmdk-list" class="cmdk-list" role="listbox" aria-label="Results"></div>
+  <div class="cmdk-footer" aria-hidden="true">
+    <span>Select <kbd>↑</kbd><kbd>↓</kbd></span>
+    <span>Close <kbd>Esc</kbd></span>
+    <span class="cmdk-active"></span>
+  </div>
+</dialog>
+
+<script>
+  type Post = { t: string; u: string; d: string; e: string; g: string[] };
+  type Item = { label: string; hint: string; url: string };
+
+  const pages: (Item & { keys: string })[] = [
+    { label: "Posts", hint: "All posts, newest first", url: "/", keys: "home blog posts archive" },
+    { label: "Tags", hint: "Posts by category and topic", url: "/tag/", keys: "tags categories topics" },
+    { label: "About", hint: "Experience, awards and certifications", url: "/about/", keys: "about me cv resume" },
+    { label: "Contact", hint: "Work with me", url: "/contact/", keys: "contact hire email" },
+    { label: "RSS", hint: "Subscribe to new posts", url: "/rss.xml", keys: "rss feed subscribe" },
+  ];
+
+  const dialog = document.getElementById("cmdk") as HTMLDialogElement;
+  const input = document.getElementById("cmdk-q") as HTMLInputElement;
+  const list = document.getElementById("cmdk-list") as HTMLElement;
+  const active = dialog.querySelector(".cmdk-active") as HTMLElement;
+
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  document.querySelectorAll("[data-kbd]").forEach((k) => (k.textContent = isMac ? "⌘K" : "Ctrl K"));
+
+  let posts: Post[] | null = null;
+  let loading: Promise<void> | null = null;
+  const load = () =>
+    (loading ??= fetch("/search-index.json")
+      .then((r) => r.json())
+      .then((d: Post[]) => {
+        posts = d;
+        if (dialog.open) render();
+      })
+      .catch(() => {
+        loading = null;
+      }));
+
+  let items: Item[] = [];
+  let selected = 0;
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+  function render() {
+    const q = input.value.trim().toLowerCase();
+    const words = q.split(/\s+/).filter(Boolean);
+    const match = (hay: string) => words.every((w) => hay.includes(w));
+
+    const pageHits = words.length ? pages.filter((p) => match(`${p.label} ${p.hint} ${p.keys}`.toLowerCase())) : pages;
+    const postHits = (posts ?? [])
+      .filter((p) => !words.length || match(`${p.t} ${p.e} ${p.g.join(" ")}`.toLowerCase()))
+      .slice(0, words.length ? 30 : 5);
+
+    const groups: [string, Item[]][] = [];
+    if (pageHits.length) groups.push(["Go to", pageHits]);
+    if (postHits.length) groups.push([words.length ? "Posts" : "Recent posts", postHits.map((p) => ({ label: p.t, hint: p.d, url: p.u }))]);
+    if (words.length) groups.push(["Full text", [{ label: `Search all text for “${input.value.trim()}”`, hint: "", url: `/search/?q=${encodeURIComponent(input.value.trim())}` }]]);
+
+    items = groups.flatMap(([, g]) => g);
+    selected = Math.min(selected, Math.max(0, items.length - 1));
+
+    let i = 0;
+    list.innerHTML = groups
+      .map(
+        ([heading, g]) =>
+          `<div class="cmdk-group" role="group" aria-label="${esc(heading)}"><div class="cmdk-heading" aria-hidden="true">${esc(heading)}</div>` +
+          g
+            .map((it) => {
+              const n = i++;
+              return `<a class="cmdk-item" id="cmdk-${n}" role="option" data-i="${n}" href="${esc(it.url)}"><span class="t">${esc(it.label)}</span>${it.hint ? `<span class="h">${esc(it.hint)}</span>` : ""}</a>`;
+            })
+            .join("") +
+          `</div>`,
+      )
+      .join("");
+    if (!items.length) list.innerHTML = `<p class="cmdk-empty">${posts ? "No results." : "Loading…"}</p>`;
+    select(selected, false);
+  }
+
+  function select(n: number, scroll = true) {
+    selected = n;
+    list.querySelectorAll(".cmdk-item").forEach((el) => el.setAttribute("aria-selected", String(Number((el as HTMLElement).dataset.i) === n)));
+    const el = document.getElementById(`cmdk-${n}`);
+    if (el) {
+      input.setAttribute("aria-activedescendant", el.id);
+      if (scroll) el.scrollIntoView({ block: "nearest" });
+      active.innerHTML = `<span class="go">Go to ${esc(items[n].label)}</span><kbd>↵</kbd>`;
+    } else {
+      input.removeAttribute("aria-activedescendant");
+      active.textContent = "";
+    }
+  }
+
+  function open() {
+    if (dialog.open) return;
+    input.value = "";
+    selected = 0;
+    load();
+    render();
+    dialog.showModal();
+    input.focus();
+  }
+
+  document.querySelectorAll("[data-search-open]").forEach((b) => {
+    b.addEventListener("click", open);
+    b.addEventListener("pointerenter", load, { once: true });
+  });
+
+  input.addEventListener("input", () => {
+    selected = 0;
+    render();
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!items.length) return;
+      const d = e.key === "ArrowDown" ? 1 : -1;
+      select((selected + d + items.length) % items.length);
+    } else if (e.key === "Enter" && items[selected]) {
+      e.preventDefault();
+      location.href = items[selected].url;
+      dialog.close();
+    }
+  });
+
+  list.addEventListener("pointermove", (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>(".cmdk-item");
+    if (el && Number(el.dataset.i) !== selected) select(Number(el.dataset.i), false);
+  });
+  list.addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest(".cmdk-item")) dialog.close();
+  });
+
+  // Click on the backdrop closes it.
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      dialog.open ? dialog.close() : open();
+      return;
+    }
+    const t = e.target as HTMLElement;
+    const typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      open();
+    }
+  });
+</script>

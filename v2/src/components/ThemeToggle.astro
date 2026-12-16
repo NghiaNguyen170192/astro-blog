@@ -1,0 +1,76 @@
+---
+// Light/dark switch. The saved choice is applied before first paint by the inline
+// script in Layout.astro's <head>; this button flips it, with a circular reveal
+// where the browser supports view transitions.
+---
+
+<button type="button" id="theme-toggle" class="icon-button theme-toggle" aria-label="Switch theme" title="Switch theme">
+  <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <circle cx="12" cy="12" r="4"></circle>
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+  </svg>
+  <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path>
+  </svg>
+</button>
+
+<script>
+  const root = document.documentElement;
+  const button = document.getElementById("theme-toggle") as HTMLButtonElement;
+  const system = matchMedia("(prefers-color-scheme: dark)");
+
+  const current = () => (root.dataset.theme === "dark" ? "dark" : "light");
+  const label = () => {
+    const next = current() === "dark" ? "light" : "dark";
+    button.setAttribute("aria-label", `Switch to ${next} theme`);
+    button.title = `Switch to ${next} theme`;
+  };
+
+  function apply(theme: "light" | "dark", save: boolean) {
+    root.dataset.theme = theme;
+    if (save) {
+      try {
+        localStorage.setItem("theme", theme);
+      } catch {
+        // Still applies for this page when storage is blocked.
+      }
+    }
+    label();
+    window.dispatchEvent(new CustomEvent("themechange", { detail: theme }));
+  }
+
+  button.addEventListener("click", () => {
+    const next = current() === "dark" ? "light" : "dark";
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || reduced) {
+      apply(next, true);
+      return;
+    }
+    const r = button.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.classList.add("theme-switching");
+    const transition = document.startViewTransition(() => apply(next, true));
+    transition.ready
+      .then(() =>
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 450, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" },
+        ),
+      )
+      .catch(() => {});
+    transition.finished.finally(() => root.classList.remove("theme-switching"));
+  });
+
+  // Follow the system setting until the reader picks a theme here.
+  system.addEventListener("change", (e) => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem("theme");
+    } catch {}
+    if (!saved) apply(e.matches ? "dark" : "light", false);
+  });
+
+  label();
+</script>

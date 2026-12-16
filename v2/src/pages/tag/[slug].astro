@@ -25,5 +25,5 @@ const { tag, posts } = Astro.props;
   <p class="intro">
     {tag.description} <span class="meta">{posts.length} post{posts.length === 1 ? "" : "s"}.</span>
   </p>
-  <PostList posts={posts} />
+  <PostList posts={posts} byYear />
 </Layout>

@@ -12,7 +12,10 @@ import Layout from "~/layouts/Layout.astro";
     // The index is built by `pagefind --site dist` after `astro build`, so search works
     // after `npm run build` (try it with `npm run preview`), not in `npm run dev`.
     if (window.PagefindUI) {
-      new PagefindUI({ element: "#search", showSubResults: true, showImages: false, autofocus: true });
+      const ui = new PagefindUI({ element: "#search", showSubResults: true, showImages: false, autofocus: true });
+      // The search dialog sends full-text searches here as /search/?q=...
+      const q = new URLSearchParams(location.search).get("q");
+      if (q) ui.triggerSearch(q);
     } else {
       document.getElementById("search").textContent =
         "The search index is built with the production site. Run npm run build, then npm run preview.";
